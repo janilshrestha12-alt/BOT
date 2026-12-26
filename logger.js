@@ -1,8 +1,8 @@
 const logs = [];
 
-function addLog(message) {
+function addLog(...parts) {
   const time = new Date().toLocaleTimeString();
-  const formatted = `[${time}] ${message}`;
+  const formatted = `[${time}] ${parts.join(" ")}`;
 
   console.log(formatted); // still goes to Render logs
 

@@ -14,7 +14,7 @@ const https = require("https");
 // ============================================================
 const app = express();
 app.use(express.json());
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
 // Bot state tracking
 let botState = {
@@ -1219,7 +1219,8 @@ function createBot() {
       host: config.server.ip,
       port: config.server.port,
       version: botVersion,
-      hideErrors: false,
+      // The "error" handler below logs a one-line message; no raw stack traces.
+      hideErrors: true,
       checkTimeoutInterval: 600000,
     });
 
@@ -1355,9 +1356,20 @@ function createBot() {
       scheduleReconnect();
     });
 
+    // A reset socket raises several errors; report it once per connection.
+    let connectionErrorLogged = false;
+
     bot.on("error", (err) => {
       const msg = err.message || "";
-      addLog(`[Bot] Error: ${msg}`);
+      if (err.code === "ECONNRESET" || err.code === "ECONNREFUSED") {
+        if (connectionErrorLogged) return;
+        connectionErrorLogged = true;
+        addLog(
+          `[Bot] Error: ${msg}. Check that the Minecraft server is online and that the IP and port in settings.json are current.`,
+        );
+      } else {
+        addLog(`[Bot] Error: ${msg}`);
+      }
       botState.errors.push({ type: "error", message: msg, time: Date.now() });
       // Don't reconnect on error - let 'end' event handle it
     });
